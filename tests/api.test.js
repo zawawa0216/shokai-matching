@@ -1,16 +1,17 @@
 const http = require('node:http')
 const { createRequestHandler } = require('../src/api/handler')
-const { createTestApp, seedActiveMember, longText, OPERATOR_ID } = require('./helpers')
+const { createTestApp, seedActiveMember, seedInvitation, longText, OPERATOR_ID } = require('./helpers')
 
 const OPERATOR_KEY = 'test-operator-key'
 
 describe('HTTP API', () => {
   let app
+  let clock
   let server
   let baseUrl
 
   beforeEach(async () => {
-    ;({ app } = createTestApp())
+    ;({ app, clock } = createTestApp())
     server = http.createServer(createRequestHandler({ app, operatorKey: OPERATOR_KEY }))
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
     baseUrl = `http://127.0.0.1:${server.address().port}`
@@ -178,6 +179,90 @@ describe('HTTP API', () => {
     expect(sent.status).toBe(201)
     const thread = await call('GET', `/api/matches/${matchId}/messages`, { token: referrerToken })
     expect(thread.body.map((m) => m.body)).toEqual(['よろしくお願いします'])
+  })
+
+  describe('運営の審査一覧', () => {
+    /** 紹介者つきの申請者を、本人確認書類の提出まで進める。 */
+    async function applicant() {
+      const referrer = await seedActiveMember(app, { displayName: '紹介した人' })
+      const invitation = await seedInvitation(app, { referrerId: referrer.id })
+      const member = await app.members.register({
+        invitationCode: invitation.code,
+        email: invitation.inviteeEmail,
+        password: 'password-1234',
+        displayName: '申請者',
+        birthDate: '1987-03-03',
+        gender: 'MALE',
+        prefecture: '福岡県',
+      })
+      await app.members.updateProfile(member.id, {
+        occupation: 'エンジニア',
+        bio: longText('自己紹介'),
+        intent: 'MARRIAGE',
+        photos: ['a.jpg'],
+      })
+      const doc = await app.verification.submitIdentityDocument({
+        memberId: member.id,
+        docType: 'PASSPORT',
+        imageRef: 'card.jpg',
+        fullName: '申請者',
+        birthDate: '1987-03-04',
+      })
+      return { referrer, member, doc }
+    }
+
+    test('書類には申告された生年月日が添えられ、認証情報は含まれない', async () => {
+      const { member, doc } = await applicant()
+      const res = await call('GET', '/api/admin/documents', { operator: true })
+
+      expect(res.body).toHaveLength(1)
+      expect(res.body[0]).toMatchObject({ id: doc.id, birthDate: '1987-03-04' })
+      expect(res.body[0].member).toEqual({
+        id: member.id,
+        displayName: '申請者',
+        birthDate: '1987-03-03',
+        status: 'PENDING_PROFILE',
+      })
+    })
+
+    test('入会審査には条件の充足状況と紹介者が添えられ、認証情報は含まれない', async () => {
+      const { referrer, member, doc } = await applicant()
+      await app.verification.reject({
+        documentId: doc.id,
+        reviewerId: OPERATOR_ID,
+        reason: '生年月日の不一致',
+      })
+      clock.advanceDays(1)
+      const retry = await app.verification.submitIdentityDocument({
+        memberId: member.id,
+        docType: 'PASSPORT',
+        imageRef: 'card.jpg',
+        fullName: '申請者',
+        birthDate: '1987-03-03',
+      })
+      await app.verification.approve({ documentId: retry.id, reviewerId: OPERATOR_ID })
+      await app.screening.submit(member.id)
+
+      const res = await call('GET', '/api/admin/screenings', { operator: true })
+      expect(res.body).toHaveLength(1)
+      expect(res.body[0]).toMatchObject({
+        id: member.id,
+        requirements: { eligible: true, verifiedAge: 38 },
+        referrer: { id: referrer.id, displayName: '紹介した人', status: 'ACTIVE' },
+      })
+      expect(res.body[0].submittedAt).toBeTruthy()
+      expect(JSON.stringify(res.body)).not.toContain('credentials')
+    })
+
+    test('理由のない却下は拒否され、書類は審査待ちのまま残る', async () => {
+      const { doc } = await applicant()
+      const res = await call('POST', `/api/admin/documents/${doc.id}/reject`, {
+        operator: true,
+        body: { reason: ' ' },
+      })
+      expect(res.status).toBe(400)
+      expect((await call('GET', '/api/admin/documents', { operator: true })).body).toHaveLength(1)
+    })
   })
 
   test('30歳未満の登録はAPIでも拒否される', async () => {

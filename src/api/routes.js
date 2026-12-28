@@ -30,6 +30,38 @@ function buildRoutes(app) {
     activatedAt: member.activatedAt,
   })
 
+  /** 運営が書類の記載と申告内容を見比べるための表現。 */
+  const documentReviewView = async (document) => {
+    const member = await app.store.members.find(document.memberId)
+    return {
+      ...document,
+      member: member
+        ? {
+            id: member.id,
+            displayName: member.displayName,
+            birthDate: member.birthDate,
+            status: member.status,
+          }
+        : null,
+    }
+  }
+
+  /** 運営が入会可否を判断するための表現。条件の判定は screeningService に任せる。 */
+  const screeningReviewView = async (member) => {
+    const [requirements, referrer] = await Promise.all([
+      app.screening.requirements(member.id),
+      member.referrerId ? app.store.members.find(member.referrerId) : null,
+    ])
+    return {
+      ...selfView(member),
+      submittedAt: member.screening.submittedAt,
+      requirements,
+      referrer: referrer
+        ? { id: referrer.id, displayName: referrer.displayName, status: referrer.status }
+        : null,
+    }
+  }
+
   // ---- 公開 ----------------------------------------------------------------
   router.get('/api/health', () => ({ ok: true }))
 
@@ -220,7 +252,11 @@ function buildRoutes(app) {
     { auth: 'operator' },
   )
 
-  router.get('/api/admin/documents', () => app.verification.listPending(), { auth: 'operator' })
+  router.get(
+    '/api/admin/documents',
+    async () => Promise.all((await app.verification.listPending()).map(documentReviewView)),
+    { auth: 'operator' },
+  )
 
   router.post(
     '/api/admin/documents/:id/approve',
@@ -242,7 +278,7 @@ function buildRoutes(app) {
 
   router.get(
     '/api/admin/screenings',
-    async () => (await app.screening.listPending()).map(selfView),
+    async () => Promise.all((await app.screening.listPending()).map(screeningReviewView)),
     { auth: 'operator' },
   )
 

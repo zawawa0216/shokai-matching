@@ -93,12 +93,20 @@
       : date.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
   }
 
+  function dateTimeText(iso) {
+    return iso ? new Date(iso).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+  }
+
   // ---- API -----------------------------------------------------------------
 
   async function api(method, path, body) {
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
-    if (state.token) headers.authorization = `Bearer ${state.token}`
+    if (isAdminPage) {
+      if (admin.key) headers['x-operator-key'] = admin.key
+    } else if (state.token) {
+      headers.authorization = `Bearer ${state.token}`
+    }
 
     const response = await fetch(`/api${path}`, {
       method,
@@ -121,7 +129,7 @@
     }
 
     if (!response.ok) {
-      if (response.status === 401 && state.token) signOut(true)
+      if (response.status === 401 && !isAdminPage && state.token) signOut(true)
       const error = new Error(messageFor(response.status, payload))
       error.code = payload && payload.error && payload.error.code
       error.status = response.status
@@ -887,6 +895,325 @@
     })
   }
 
+  // ---- 画面: 運営の審査（/admin） ------------------------------------------
+
+  const ADMIN_KEY = 'shokai.operatorKey'
+  const isAdminPage = /^\/admin\/?$/.test(location.pathname)
+
+  const admin = {
+    // 共用端末に残さないよう、タブを閉じると消える sessionStorage に置く。
+    key: sessionStorage.getItem(ADMIN_KEY),
+    ready: false,
+    tab: 'documents',
+    documents: [],
+    screenings: [],
+    open: null, // { id, action: 'approve' | 'reject' } 確認中の操作
+  }
+
+  const DOC_KIND = { IDENTITY: '本人確認書類', SINGLE_STATUS: '独身証明書' }
+  const CHECK_TEXT = {
+    referredByMember: '招待からの登録',
+    hasIntroduction: '紹介文',
+    identityVerified: '本人確認書類の承認',
+    meetsMinimumAge: '書類で確認した年齢',
+    profileComplete: 'プロフィールの入力',
+  }
+  const CERT_TEXT = {
+    NOT_SUBMITTED: '未提出（任意）',
+    SUBMITTED: '書類審査待ち',
+    APPROVED: '承認済み',
+    REJECTED: '却下',
+  }
+
+  function adminSignOut(message) {
+    admin.key = null
+    admin.ready = false
+    admin.documents = []
+    admin.screenings = []
+    admin.open = null
+    sessionStorage.removeItem(ADMIN_KEY)
+    if (message) toast(message)
+    renderAdmin()
+  }
+
+  async function loadAdmin() {
+    const [documents, screenings] = await Promise.all([
+      api('GET', '/admin/documents'),
+      api('GET', '/admin/screenings'),
+    ])
+    admin.documents = documents
+    admin.screenings = screenings
+    admin.open = null
+    admin.ready = true
+  }
+
+  function adminLoginScreen() {
+    return `
+      <div class="screen centered">
+        <div class="brand"><h1>紹介</h1><p>運営用の審査画面</p></div>
+        <form class="card" id="adminLogin">
+          <div class="field">
+            <label for="adminKey">運営キー</label>
+            <input id="adminKey" type="password" autocomplete="off" required />
+          </div>
+          <button class="block" type="submit">審査画面を開く</button>
+          <p class="muted" style="margin-bottom:0;">
+            環境変数 OPERATOR_KEY に設定した値です。このタブを閉じると、入力した内容は消えます。
+          </p>
+        </form>
+      </div>`
+  }
+
+  function factsHtml(rows) {
+    return `<dl class="review-facts">${rows
+      .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`)
+      .join('')}</dl>`
+  }
+
+  function reviewActions(id, approveNote, rejectNote) {
+    const action = admin.open && admin.open.id === id ? admin.open.action : null
+    if (action === 'approve') {
+      return `
+        <div class="review-confirm">
+          <p>${esc(approveNote)}</p>
+          <div class="row">
+            <button class="quiet" data-cancel>やめる</button>
+            <button data-commit="approve" data-id="${esc(id)}">承認を確定</button>
+          </div>
+        </div>`
+    }
+    if (action === 'reject') {
+      return `
+        <div class="review-confirm">
+          <p>${esc(rejectNote)}</p>
+          <div class="field">
+            <label for="rejectReason">却下の理由（必須・300文字まで）</label>
+            <textarea id="rejectReason" maxlength="300"></textarea>
+          </div>
+          <div class="row">
+            <button class="quiet" data-cancel>やめる</button>
+            <button class="danger" data-commit="reject" data-id="${esc(id)}" disabled>却下を確定</button>
+          </div>
+        </div>`
+    }
+    return `
+      <div class="row review-actions">
+        <button class="ghost" data-ask="reject" data-id="${esc(id)}">却下</button>
+        <button data-ask="approve" data-id="${esc(id)}">承認</button>
+      </div>`
+  }
+
+  function documentCard(doc) {
+    const member = doc.member || {}
+    const isIdentity = doc.kind === 'IDENTITY'
+    const hasImage = /^https?:\/\//.test(doc.imageRef || '')
+    const rows = [
+      ['提出日時', dateTimeText(doc.submittedAt)],
+      ['表示名', member.displayName],
+      ['書類の氏名', doc.fullName],
+    ]
+    if (isIdentity) {
+      rows.push(['申告の生年月日', member.birthDate], ['書類の生年月日', doc.birthDate])
+    } else {
+      rows.push(['発行日', doc.issuedOn])
+    }
+    return `
+      <article class="card">
+        <h3>${esc(member.displayName || '（会員情報なし）')}</h3>
+        <div class="badges">
+          <span class="badge">${esc(DOC_KIND[doc.kind] || doc.kind)}</span>
+          ${isIdentity ? `<span class="badge">${esc(DOC_TYPE[doc.docType] || doc.docType)}</span>` : ''}
+        </div>
+        ${factsHtml(rows)}
+        ${
+          hasImage
+            ? `<p><a href="${esc(doc.imageRef)}" target="_blank" rel="noopener noreferrer">書類の画像を開く</a></p>`
+            : '<p class="review-warning">書類の画像がありません。上の内容は本人が入力した値です。承認する前に、別の方法で現物を確認してください。</p>'
+        }
+        ${reviewActions(
+          doc.id,
+          hasImage
+            ? '承認は取り消せません。書類の記載と上の内容は一致していますか？'
+            : '承認は取り消せません。画像がないまま承認します。現物は確認しましたか？',
+          '却下すると、本人は同じ種類の書類を出し直せます。理由は会員の画面には表示されません。',
+        )}
+      </article>`
+  }
+
+  function screeningCard(member) {
+    const { checks, optional, verifiedAge } = member.requirements
+    const intro = member.introduction
+    const author =
+      intro.authorRole === 'OPERATOR'
+        ? '運営'
+        : member.referrer
+          ? `${member.referrer.displayName}さん（${STATUS_TEXT[member.referrer.status] || member.referrer.status}）`
+          : '紹介者不明'
+    const photos = (member.profile.photos || []).filter((p) => /^https?:\/\//.test(p))
+    return `
+      <article class="card">
+        <h3>${esc(member.displayName)}</h3>
+        ${factsHtml([
+          ['申請日時', dateTimeText(member.submittedAt)],
+          ['年齢（書類で確認）', verifiedAge === null ? '未確認' : `${verifiedAge}歳`],
+          ['性別', GENDER[member.gender]],
+          ['お住まい', member.prefecture],
+          ['お仕事', member.profile.occupation],
+          ['目的', INTENT[member.profile.intent]],
+          ['独身証明書', CERT_TEXT[optional.singleStatusCertificate]],
+        ])}
+        <ul class="review-checks">
+          ${Object.entries(checks)
+            .map(
+              ([key, ok]) =>
+                `<li class="${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'} ${esc(CHECK_TEXT[key] || key)}${ok ? '' : '（未達）'}</li>`,
+            )
+            .join('')}
+        </ul>
+        <div class="letter">
+          <div class="meta">${esc(author)}による紹介　/　${esc(RELATIONSHIP[intro.relationship] || 'その他')}</div>
+          <p>${esc(intro.text)}</p>
+        </div>
+        <h4>自己紹介</h4>
+        <p class="review-bio">${esc(member.profile.bio)}</p>
+        ${
+          photos.length
+            ? `<div class="review-photos">${photos
+                .map((p) => `<img src="${esc(p)}" alt="プロフィール写真" loading="lazy" referrerpolicy="no-referrer" />`)
+                .join('')}</div>`
+            : '<p class="muted">写真は登録されていません。</p>'
+        }
+        ${reviewActions(
+          member.id,
+          '承認すると、すぐに他の会員に表示され、いいねやメッセージが使えるようになります。',
+          '却下すると、本人の画面からは再申請できません。理由は会員の画面には表示されません。',
+        )}
+      </article>`
+  }
+
+  function adminScreen() {
+    if (!admin.ready) return '<div class="screen"><p class="muted">読み込み中…</p></div>'
+    const tabs = [
+      ['documents', '書類審査', admin.documents.length],
+      ['screenings', '入会審査', admin.screenings.length],
+    ]
+    const cards =
+      admin.tab === 'documents'
+        ? admin.documents.map(documentCard)
+        : admin.screenings.map(screeningCard)
+    const empty =
+      admin.tab === 'documents' ? '審査待ちの書類はありません。' : '入会審査待ちの方はいません。'
+    return `
+      <div class="topbar">
+        <h2>運営の審査</h2>
+        <button class="link" id="adminReload">更新</button>
+        <button class="link" id="adminLogout">終了</button>
+      </div>
+      <div class="screen">
+        <nav class="row admin-tabs">
+          ${tabs
+            .map(
+              ([key, label, count]) =>
+                `<button class="quiet" data-admin-tab="${key}" aria-current="${admin.tab === key}">${label}　${count}件</button>`,
+            )
+            .join('')}
+        </nav>
+        ${cards.length ? cards.join('') : `<p class="muted">${empty}</p>`}
+      </div>`
+  }
+
+  function renderAdmin() {
+    root.classList.add('admin')
+    document.title = '運営の審査 — 紹介'
+    if (!admin.key) {
+      root.innerHTML = adminLoginScreen()
+      document.getElementById('adminLogin').addEventListener('submit', async (event) => {
+        event.preventDefault()
+        const key = document.getElementById('adminKey').value.trim()
+        // ヘッダーに載せられない文字は fetch が英語の例外を投げるため、先に言葉にして返す。
+        if (!/^[\x21-\x7e]+$/.test(key)) {
+          toast('運営キーは半角文字で入力してください', true)
+          return
+        }
+        admin.key = key
+        const done = await attempt(loadAdmin)
+        if (!done.ok) {
+          admin.key = null
+          return
+        }
+        sessionStorage.setItem(ADMIN_KEY, admin.key)
+        renderAdmin()
+      })
+      return
+    }
+
+    root.innerHTML = adminScreen()
+    if (!admin.ready) return
+
+    const on = (selector, handler) =>
+      root.querySelectorAll(selector).forEach((el) => el.addEventListener('click', () => handler(el)))
+
+    on('#adminLogout', () => adminSignOut('審査画面を終了しました'))
+    on('#adminReload', async () => {
+      const done = await attempt(loadAdmin, '最新の状態にしました')
+      if (done.ok) renderAdmin()
+    })
+    on('[data-admin-tab]', (el) => {
+      admin.tab = el.dataset.adminTab
+      admin.open = null
+      renderAdmin()
+    })
+    on('[data-ask]', (el) => {
+      admin.open = { id: el.dataset.id, action: el.dataset.ask }
+      renderAdmin()
+      const reason = document.getElementById('rejectReason')
+      if (reason) {
+        const commit = root.querySelector('[data-commit="reject"]')
+        reason.addEventListener('input', () => {
+          commit.disabled = !reason.value.trim()
+        })
+        reason.focus()
+      }
+    })
+    on('[data-cancel]', () => {
+      admin.open = null
+      renderAdmin()
+    })
+    on('[data-commit]', async (el) => {
+      const action = el.dataset.commit
+      const resource = admin.tab === 'documents' ? 'documents' : 'members'
+      const body =
+        action === 'reject' ? { reason: document.getElementById('rejectReason').value } : undefined
+      el.disabled = true
+      const done = await attempt(
+        () => api('POST', `/admin/${resource}/${encodeURIComponent(el.dataset.id)}/${action}`, body),
+        action === 'approve' ? '承認しました' : '却下しました',
+      )
+      if (!done.ok) {
+        el.disabled = false
+        return
+      }
+      // 確定した項目は、一覧の再取得に失敗しても残さない。
+      admin[admin.tab] = admin[admin.tab].filter((item) => item.id !== el.dataset.id)
+      admin.open = null
+      renderAdmin()
+      const reloaded = await attempt(loadAdmin)
+      if (reloaded.ok) renderAdmin()
+    })
+  }
+
+  async function startAdmin() {
+    if (admin.key) {
+      renderAdmin()
+      const done = await attempt(loadAdmin)
+      if (!done.ok && admin.key) {
+        adminSignOut()
+        return
+      }
+    }
+    renderAdmin()
+  }
+
   // ---- タブと描画 ----------------------------------------------------------
 
   const TABS = [
@@ -1034,6 +1361,10 @@
         render()
         return
       }
+    }
+    if (isAdminPage) {
+      await startAdmin()
+      return
     }
     if (state.token) await loadMe()
     render()
