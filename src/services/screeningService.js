@@ -102,10 +102,11 @@ function createScreeningService({ store, clock, memberService, verificationServi
       if (member.status !== MEMBER_STATUS.PENDING_SCREENING) {
         throw new ConflictError('NOT_PENDING_SCREENING', 'この会員は審査待ちではありません')
       }
+      const rejectionReason = requireString(reason, 'reason', { max: 300 })
       member.status = MEMBER_STATUS.REJECTED
       member.screening.reviewedAt = new Date(clock()).toISOString()
       member.screening.reviewerId = requireString(reviewerId, 'reviewerId')
-      member.screening.reason = requireString(reason, 'reason', { max: 300 })
+      member.screening.reason = rejectionReason
       return store.members.save(member)
     },
 

@@ -771,6 +771,122 @@ button.link {
   }
 }
 
+/* ---- 運営の審査 ---------------------------------------------------------- */
+
+.app.admin {
+  max-width: 720px;
+}
+
+.app.admin .screen {
+  padding-bottom: 40px;
+}
+
+.app.admin .screen.centered .card {
+  width: 100%;
+  max-width: 420px;
+  align-self: center;
+}
+
+.admin-tabs button[aria-current="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.review-facts {
+  margin: 12px 0;
+}
+
+.review-facts div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-facts dt {
+  flex: none;
+  width: 9.5em;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.review-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-checks {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+
+.review-checks .ok {
+  color: var(--like);
+}
+
+.review-checks .ng,
+.review-warning {
+  color: var(--seal);
+}
+
+.review-warning {
+  font-size: 13.5px;
+}
+
+.card h4 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.review-bio {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.app.admin .card a {
+  color: var(--accent);
+}
+
+.review-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-photos img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.review-actions,
+.review-confirm {
+  margin-top: 16px;
+}
+
+.review-confirm {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.review-confirm textarea {
+  min-height: 90px;
+}
+
+button.danger {
+  background: var(--seal);
+  border-color: var(--seal);
+  color: var(--surface);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

@@ -63,7 +63,7 @@ Supabase へのアクセスも `fetch` で PostgREST を直接叩いています
 
 ```bash
 npm install
-npm test                                              # 73 tests
+npm test                                              # 76 tests
 OPERATOR_KEY=devkey npm start                         # http://localhost:3000
 npm run seed -- --base http://localhost:3000 --operator-key devkey
 ```
@@ -100,6 +100,14 @@ npm run seed -- --base http://localhost:3000 --operator-key devkey
 ```bash
 npm run seed -- --base https://<your-app>.vercel.app --operator-key <OPERATOR_KEY>
 ```
+
+## 運営の審査画面
+
+`/admin` を開いて `OPERATOR_KEY` の値を入れると、審査待ちの書類の確認と、入会の承認・却下ができます。
+キーはブラウザの sessionStorage に置くので、タブを閉じると消えます。
+
+本人確認書類の画像アップロードは未実装のため、書類審査には本人が入力した氏名と生年月日だけが並びます。
+画像がない書類にはその旨の警告を出しています。
 
 ## API
 
@@ -138,9 +146,9 @@ npm run seed -- --base https://<your-app>.vercel.app --operator-key <OPERATOR_KE
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | POST | `/api/admin/invitations` | 運営発行の招待（立ち上げ期の初期会員用） |
-| GET | `/api/admin/documents` | 審査待ちの書類 |
+| GET | `/api/admin/documents` | 審査待ちの書類（申告内容と見比べるための会員情報つき） |
 | POST | `/api/admin/documents/:id/approve` `/reject` | 書類審査 |
-| GET | `/api/admin/screenings` | 審査待ちの会員 |
+| GET | `/api/admin/screenings` | 審査待ちの会員（入会条件の充足状況と紹介者つき） |
 | POST | `/api/admin/members/:id/approve` `/reject` `/suspend` | 入会審査・利用停止 |
 | GET | `/api/admin/reports` | 通報一覧 |
 
@@ -161,7 +169,7 @@ npm run seed -- --base https://<your-app>.vercel.app --operator-key <OPERATOR_KE
 
 ## まだ作っていないもの
 
-1. **運営用の管理画面** — 審査は `/api/admin/*` を直接叩く必要がある。
+1. **通報対応・利用停止・運営招待の画面** — 審査は `/admin` でできるが、これらは `/api/admin/*` を直接叩く必要がある。
 2. **写真のアップロード** — 現状は URL を貼る方式。Supabase Storage への保存と審査は未実装。
 3. **本人確認の自動化** — 画像の参照だけ預かって運営が目視で承認する前提。eKYC 連携は未実装。
 4. **課金** — すべて無料。

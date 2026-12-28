@@ -167,10 +167,11 @@ function createVerificationService({ store, clock, newId }) {
       if (document.status !== DOCUMENT_STATUS.SUBMITTED) {
         throw new ConflictError('DOCUMENT_NOT_PENDING', 'この書類は審査済みです')
       }
+      const rejectionReason = requireString(reason, 'reason', { max: 300 })
       document.status = DOCUMENT_STATUS.REJECTED
       document.reviewedAt = new Date(clock()).toISOString()
       document.reviewerId = requireString(reviewerId, 'reviewerId')
-      document.rejectionReason = requireString(reason, 'reason', { max: 300 })
+      document.rejectionReason = rejectionReason
       return store.documents.save(document)
     },
 
