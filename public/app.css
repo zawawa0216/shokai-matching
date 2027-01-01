@@ -350,7 +350,7 @@ button.link {
 
 .person {
   display: grid;
-  grid-template-columns: 112px 1fr auto;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: end;
 }
@@ -402,13 +402,22 @@ button.link {
 .person h3 {
   writing-mode: vertical-rl;
   align-self: start;
-  height: 160px;
+  height: 168px;
   margin: 0;
   font-family: var(--serif);
-  font-size: 25px;
+  font-size: 23px;
   line-height: 1.25;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.person.long-name h3 {
+  writing-mode: horizontal-tb;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: auto;
+  font-size: 21px;
+  line-height: 1.5;
 }
 
 .proofs {

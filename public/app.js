@@ -63,16 +63,20 @@
     return `<div class="${className}">${initial}${image}</div>`
   }
 
+  /** 縦書きの1行に収まる名前の長さ。折り返すと隣の基本情報が潰れるので、超えたら横書きにする。 */
+  const VERTICAL_NAME_MAX = 7
+
   /** 顔写真・基本情報・縦書きの名前。さがす画面とマイページで共有する。 */
   function personHtml(person, facts) {
+    const longName = String(person.displayName || '').length > VERTICAL_NAME_MAX
     return `
-      <header class="person">
+      <header class="person${longName ? ' long-name' : ''}">
         ${pictureHtml(person, 'portrait')}
         <ul class="facts">${facts
           .filter(Boolean)
           .map((fact) => `<li>${esc(fact)}</li>`)
           .join('')}</ul>
-        <h3>${verticalText(person.displayName)}</h3>
+        <h3>${longName ? esc(person.displayName) : verticalText(person.displayName)}</h3>
       </header>`
   }
 
