@@ -1,45 +1,52 @@
+/*
+ * 見た目の考え方: この画面は「封筒の中の手紙」。
+ * 地の藤色は、あらたまった手紙に使う二重封筒の内紙の色。白い面はすべて便箋。
+ * 主役は写真ではなく紹介文で、ここだけ縦書きにする。朱色は「いいね」と警告にだけ使う。
+ */
 :root {
-  --ground: #eef1f0;
+  --ground: #cdc2e3;
   --surface: #ffffff;
-  --surface-2: #f6f9f8;
-  --ink: #14202b;
-  --ink-muted: #5b6d74;
-  --line: #dbe3e1;
-  --line-strong: #b9c7c5;
-  --accent: #2a5d74;
+  --surface-2: #f6f3fb;
+  --ink: #241b38;
+  --ink-muted: #544b69;
+  --line: #ded7ec;
+  --line-strong: #9386ae;
+  --accent: #53347a;
   --accent-ink: #ffffff;
-  --accent-soft: #e2edf0;
-  --seal: #a63a2b;
-  --like: #2c7a58;
-  --pass: #8a949a;
-  --warn: #8d6a12;
-  --shadow: 0 10px 30px rgba(20, 32, 43, 0.13);
+  --accent-soft: #ebe4f6;
+  --envelope: #53347a;
+  --seal: #b82c20;
+  --seal-ink: #ffffff;
+  --like: #2c6b4f;
+  --pass: #5f5676;
+  --shadow: 0 1px 0 #b5a8cf, 0 14px 24px -14px rgba(50, 28, 84, 0.5);
 
-  --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP",
+    serif;
   --sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP", "Helvetica Neue",
     Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #0d1417;
-    --surface: #161f23;
-    --surface-2: #1c272c;
-    --ink: #e4edef;
-    --ink-muted: #93a5ab;
-    --line: #27343a;
-    --line-strong: #3d5057;
-    --accent: #7cbcd0;
-    --accent-ink: #0d1417;
-    --accent-soft: #17323c;
-    --seal: #dc7a68;
-    --like: #5cb890;
-    --pass: #7d8b91;
-    --warn: #c9a34a;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --ground: #1b1428;
+    --surface: #2b2240;
+    --surface-2: #342a4c;
+    --ink: #efeaf8;
+    --ink-muted: #b9aed0;
+    --line: #42375d;
+    --line-strong: #7a6b9c;
+    --accent: #c9b0f0;
+    --accent-ink: #1b1428;
+    --accent-soft: #41335f;
+    --envelope: #5f4488;
+    --seal: #f27a69;
+    --seal-ink: #1b1428;
+    --like: #86cfac;
+    --pass: #b9aed0;
+    --shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.7);
 
     color-scheme: dark;
   }
@@ -60,7 +67,7 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
 }
@@ -69,7 +76,6 @@ body {
   max-width: 480px;
   min-height: 100%;
   margin: 0 auto;
-  background: var(--ground);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -79,7 +85,7 @@ body {
 
 .screen {
   flex: 1;
-  padding: 20px 18px calc(88px + env(safe-area-inset-bottom));
+  padding: 8px 18px calc(88px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -87,26 +93,24 @@ body {
 
 .screen.centered {
   justify-content: center;
+  padding-top: 24px;
   padding-bottom: 40px;
 }
 
 .brand {
-  text-align: center;
   margin-bottom: 8px;
 }
 
 .brand h1 {
   font-family: var(--serif);
   font-size: 30px;
-  letter-spacing: 0.22em;
+  line-height: 1.4;
   font-weight: 600;
   margin: 0;
-  text-indent: 0.22em;
 }
 
 .brand p {
   margin: 6px 0 0;
-  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -115,32 +119,32 @@ body {
   top: 0;
   z-index: 20;
   background: var(--ground);
-  padding: 14px 18px 10px;
+  padding: 16px 18px 10px;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
-  border-bottom: 1px solid var(--line);
 }
 
 .topbar h2 {
   font-family: var(--serif);
-  font-size: 17px;
-  letter-spacing: 0.08em;
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 600;
   margin: 0;
   flex: 1;
 }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px;
+  border-radius: 3px;
+  padding: 20px 18px;
 }
 
 .card h3 {
   font-family: var(--serif);
-  font-size: 16px;
-  letter-spacing: 0.05em;
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 600;
   margin: 0 0 10px;
 }
 
@@ -153,12 +157,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .field label {
-  font-size: 11.5px;
-  letter-spacing: 0.09em;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -167,7 +170,8 @@ select,
 textarea,
 button {
   font-family: inherit;
-  font-size: 15px;
+  /* 16px 未満だと iOS が入力時に画面を拡大する */
+  font-size: 16px;
   color: inherit;
 }
 
@@ -177,28 +181,34 @@ textarea {
   width: 100%;
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 11px 12px;
+  border-radius: 3px;
+  padding: 10px 12px;
 }
 
+/* 書く側にも便箋を渡す。罫線は文字と一緒に流れる。 */
 textarea {
   font-family: var(--serif);
-  line-height: 1.95;
-  min-height: 150px;
+  line-height: 34px;
+  min-height: 190px;
+  padding: 2px 12px;
   resize: vertical;
+  background-color: var(--surface);
+  background-image: linear-gradient(to bottom, transparent 33px, var(--line) 33px);
+  background-size: 100% 34px;
+  background-attachment: local;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .counter {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -212,19 +222,13 @@ button {
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 11px 20px;
   cursor: pointer;
-  letter-spacing: 0.05em;
-  transition: opacity 0.15s ease, transform 0.1s ease;
-}
-
-button:active {
-  transform: scale(0.985);
 }
 
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -239,9 +243,9 @@ button.ghost {
 
 button.quiet {
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink);
   border-color: var(--line-strong);
-  font-size: 13.5px;
+  font-size: 14px;
   padding: 9px 16px;
 }
 
@@ -250,9 +254,9 @@ button.link {
   border: none;
   color: var(--accent);
   padding: 4px;
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: underline;
-  border-radius: 4px;
+  text-underline-offset: 3px;
 }
 
 .row {
@@ -266,20 +270,12 @@ button.link {
 
 .badge {
   display: inline-block;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  color: var(--ink-muted);
-}
-
-.badge.verified {
-  color: var(--like);
-}
-
-.badge.single {
-  color: var(--seal);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 .badges {
@@ -288,26 +284,220 @@ button.link {
   gap: 6px;
 }
 
-/* 紹介状 */
+/* ---- 紹介文（手紙） ------------------------------------------------------ */
+
 .letter {
-  background: var(--surface-2);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 8px 8px 0;
-  padding: 12px 14px;
-}
-
-.letter .meta {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  margin-bottom: 6px;
-}
-
-.letter p {
-  font-family: var(--serif);
-  font-size: 14px;
-  line-height: 2;
   margin: 0;
+}
+
+/*
+ * 縦書きの段組。段は下へ積まれるので、長い紹介文も縦スクロールだけで読める。
+ * 高さは段数で決まるため app.js の fitLetters が入れる。
+ */
+.letter-body {
+  --pitch: 32px;
+  writing-mode: vertical-rl;
+  width: 100%;
+  height: 16em;
+  column-width: 16em;
+  column-gap: 1.4em;
+  column-fill: auto;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: var(--pitch);
+  background: repeating-linear-gradient(
+    to left,
+    transparent 0 calc(var(--pitch) - 1px),
+    var(--line) calc(var(--pitch) - 1px) var(--pitch)
+  );
+}
+
+.letter-body p {
+  margin: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.letter-body .digits {
+  text-combine-upright: all;
+}
+
+.letter-body .upright {
+  text-orientation: upright;
+}
+
+.letter figcaption {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 10px;
+}
+
+/* 会話の上や審査など、手早く読みたい場所と、縦の段組が使えない環境では横書きにする。 */
+.letter.flat .letter-body {
+  writing-mode: horizontal-tb;
+  height: auto;
+  columns: auto;
+  font-size: 15px;
+  line-height: 1.9;
+  background: none;
+}
+
+.letter.flat .digits {
+  text-combine-upright: none;
+}
+
+/* ---- 人の見出し ---------------------------------------------------------- */
+
+.person {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.portrait {
+  width: 112px;
+  height: 160px;
+  font-size: 44px;
+}
+
+.portrait,
+.avatar {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--serif);
+}
+
+.portrait img,
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar {
+  width: 44px;
+  height: 56px;
+  font-size: 20px;
+}
+
+.person .facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/* 宛名のように縦に置く */
+.person h3 {
+  writing-mode: vertical-rl;
+  align-self: start;
+  height: 168px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.person.long-name h3 {
+  writing-mode: horizontal-tb;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: auto;
+  font-size: 21px;
+  line-height: 1.5;
+}
+
+.proofs {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--like);
+}
+
+.proofs li::before {
+  content: "✓ ";
+}
+
+/* ---- 入口 ---------------------------------------------------------------- */
+
+.envelope {
+  position: relative;
+  height: 336px;
+  margin: 0 14px;
+  overflow: hidden;
+}
+
+.envelope-letter {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 0;
+  height: 320px;
+  background: var(--surface);
+  padding: 30px 26px;
+  display: flex;
+  justify-content: center;
+}
+
+.envelope-letter p {
+  writing-mode: vertical-rl;
+  height: 7.2em;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 30px;
+  line-height: 2;
+  font-weight: 600;
+}
+
+.envelope-front {
+  position: absolute;
+  inset: auto 0 0;
+  height: 138px;
+  background: var(--envelope);
+  clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 100%, 0 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.envelope-front h1 {
+  margin: 0 0 14px;
+  color: #ffffff;
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.envelope.opening .envelope-letter {
+  animation: draw-letter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes draw-letter {
+  from {
+    transform: translateY(210px);
+  }
+}
+
+.lead {
+  margin: 0 14px;
 }
 
 /* ---- スワイプ ------------------------------------------------------------ */
@@ -322,8 +512,7 @@ button.link {
   position: absolute;
   inset: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 3px;
   box-shadow: var(--shadow);
   overflow: hidden;
   display: flex;
@@ -333,6 +522,11 @@ button.link {
   user-select: none;
   /* 縦は端末に任せて紹介文を読めるようにし、横方向だけスワイプとして受け取る。 */
   touch-action: pan-y;
+}
+
+/* 下に重なった便箋がのぞく */
+.swipe-card.next {
+  transform: translate(5px, 7px) rotate(1.1deg);
 }
 
 /* 続きがあることを示す。カードの中は下までスクロールできる。 */
@@ -351,107 +545,84 @@ button.link {
   cursor: grabbing;
 }
 
-.swipe-card .photo {
-  height: 46%;
-  min-height: 190px;
-  display: grid;
-  place-items: center;
-  font-family: var(--serif);
-  font-size: 62px;
-  color: #fff;
-  position: relative;
-  flex: none;
-}
-
-.swipe-card .photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .swipe-card .info {
-  padding: 14px 16px 16px;
+  padding: 20px 20px 34px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 18px;
 }
 
-.swipe-card h3 {
+.own-words h4 {
   font-family: var(--serif);
-  font-size: 20px;
-  letter-spacing: 0.05em;
-  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 4px;
 }
 
-.swipe-card .facts {
-  font-size: 13px;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.swipe-card .bio {
-  font-size: 13.5px;
+.own-words p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .stamp {
   position: absolute;
-  top: 22px;
+  top: 40px;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
   font-family: var(--serif);
-  font-size: 26px;
-  letter-spacing: 0.18em;
-  padding: 6px 14px;
-  border: 3px solid currentColor;
-  border-radius: 8px;
+  font-size: 25px;
+  font-weight: 600;
+  border-radius: 50%;
+  border: 4px solid currentColor;
+  background: var(--surface);
   opacity: 0;
   pointer-events: none;
   z-index: 3;
 }
 
 .stamp.like {
-  left: 20px;
-  color: var(--like);
-  transform: rotate(-14deg);
+  left: 24px;
+  color: var(--seal);
+  transform: rotate(-12deg);
 }
 
 .stamp.pass {
-  right: 20px;
+  right: 24px;
   color: var(--pass);
-  transform: rotate(14deg);
+  transform: rotate(12deg);
 }
 
 .deck-actions {
   display: flex;
   justify-content: center;
-  gap: 26px;
-  padding: 16px 0 4px;
+  gap: 28px;
+  padding: 10px 0 4px;
 }
 
 .circle {
-  width: 62px;
-  height: 62px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-family: var(--serif);
-  font-size: 15px;
-  letter-spacing: 0.06em;
+  font-weight: 600;
   padding: 0;
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .circle.pass {
+  background: var(--surface);
   color: var(--pass);
   border-color: var(--line-strong);
 }
 
 .circle.like {
-  color: var(--like);
-  border-color: var(--like);
+  background: var(--seal);
+  border-color: var(--seal);
+  color: var(--seal-ink);
 }
 
 .empty-deck {
@@ -459,61 +630,45 @@ button.link {
   place-items: center;
   text-align: center;
   height: 100%;
-  color: var(--ink-muted);
-  font-size: 14px;
   padding: 30px;
 }
 
 /* ---- 一覧・会話 ---------------------------------------------------------- */
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  background: var(--surface);
+  border-radius: 3px;
+}
+
+.list > .muted {
+  margin: 0;
+  padding: 18px;
+}
+
+.card .list > .muted {
+  padding: 0;
 }
 
 .list-item {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 18px;
   text-align: left;
   width: 100%;
   color: inherit;
-  cursor: pointer;
 }
 
-.avatar {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  flex: none;
-  display: grid;
-  place-items: center;
-  font-family: var(--serif);
-  font-size: 19px;
-  color: #fff;
-  overflow: hidden;
-  position: relative;
+.list-item:last-child {
+  border-bottom: 0;
 }
 
-.avatar img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* マイページなど、単独で見せるとき用 */
-.avatar.large {
-  width: 76px;
-  height: 76px;
-  font-size: 31px;
-  margin: 0 auto;
+.card .list-item {
+  padding-inline: 0;
 }
 
 .list-item .who {
@@ -524,25 +679,24 @@ button.link {
 .list-item .who strong {
   font-family: var(--serif);
   font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.04em;
+  font-size: 17px;
 }
 
 .list-item .who small {
   display: block;
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .unread {
-  background: var(--seal);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   border-radius: 999px;
-  font-size: 11px;
-  padding: 1px 8px;
+  font-size: 12px;
+  padding: 0 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -556,20 +710,19 @@ button.link {
 }
 
 .bubble {
+  align-self: flex-start;
   max-width: 80%;
-  padding: 9px 13px;
-  border-radius: 16px;
-  font-size: 14.5px;
+  padding: 9px 14px;
+  border-radius: 3px 14px 14px 14px;
   line-height: 1.65;
   background: var(--surface);
-  border: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 
 .bubble.mine {
   align-self: flex-end;
+  border-radius: 14px 3px 14px 14px;
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-ink);
 }
 
@@ -583,7 +736,7 @@ button.link {
 }
 
 .composer input {
-  border-radius: 999px;
+  background: var(--surface);
 }
 
 .composer button {
@@ -600,58 +753,48 @@ button.link {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background: var(--surface);
-  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 30;
 }
 
 .tabbar button {
+  position: relative;
   background: none;
-  border: none;
+  border: 0;
+  border-top: 3px solid transparent;
   border-radius: 0;
   color: var(--ink-muted);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  padding: 11px 0 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  font-size: 13px;
+  padding: 14px 0 17px;
 }
 
-.tabbar button .glyph {
-  font-family: var(--serif);
-  font-size: 17px;
-  line-height: 1;
+.tabbar button:focus-visible {
+  outline-offset: -4px;
 }
 
 .tabbar button[aria-current="true"] {
   color: var(--accent);
+  border-top-color: var(--accent);
+  font-weight: 600;
 }
 
 .tab-dot {
   position: absolute;
-  top: 8px;
-  margin-left: 22px;
-  width: 7px;
-  height: 7px;
+  top: 10px;
+  margin-left: 3px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--seal);
 }
 
 /* ---- 進捗・通知 ---------------------------------------------------------- */
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .step {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -667,8 +810,7 @@ button.link {
   border: 1.5px solid var(--line-strong);
   display: grid;
   place-items: center;
-  font-size: 11px;
-  color: var(--ink-muted);
+  font-size: 12px;
   margin-top: 3px;
 }
 
@@ -683,17 +825,16 @@ button.link {
 
 .step .what strong {
   font-weight: 600;
-  font-size: 14px;
 }
 
 .step .what small {
   display: block;
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .step .optional {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -703,12 +844,12 @@ button.link {
   bottom: calc(96px + env(safe-area-inset-bottom));
   transform: translateX(-50%) translateY(10px);
   background: var(--ink);
-  color: var(--ground);
+  color: var(--surface);
   padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  max-width: 90vw;
-  text-align: center;
+  border-radius: 6px;
+  font-size: 14px;
+  width: max-content;
+  max-width: min(90vw, 440px);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -722,14 +863,14 @@ button.link {
 
 .toast.error {
   background: var(--seal);
-  color: #fff;
+  color: var(--seal-ink);
 }
 
 /* マッチ成立 */
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 18, 22, 0.72);
+  background: rgba(36, 22, 60, 0.78);
   display: grid;
   place-items: center;
   z-index: 50;
@@ -738,36 +879,29 @@ button.link {
 
 .overlay .panel {
   background: var(--surface);
-  border-radius: 18px;
+  border-radius: 3px;
   padding: 28px 24px;
   text-align: center;
   max-width: 360px;
   width: 100%;
-  animation: pop 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation: pop 0.3s ease-out both;
 }
 
 .overlay h3 {
   font-family: var(--serif);
   font-size: 24px;
-  letter-spacing: 0.16em;
-  margin: 0 0 6px;
+  line-height: 1.5;
+  margin: 0;
 }
 
-.overlay .avatar {
-  width: 84px;
-  height: 84px;
-  font-size: 34px;
-  margin: 14px auto 10px;
+.overlay .portrait {
+  margin: 18px auto;
 }
 
 @keyframes pop {
   from {
-    transform: scale(0.86);
+    transform: translateY(24px);
     opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 
@@ -884,7 +1018,7 @@ button.link {
 button.danger {
   background: var(--seal);
   border-color: var(--seal);
-  color: var(--surface);
+  color: var(--seal-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

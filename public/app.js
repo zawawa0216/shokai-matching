@@ -54,25 +54,100 @@
     )
   }
 
-  /** 写真がなくても顔が並んで見えるよう、ID から安定した色を作る。 */
-  function hueOf(id) {
-    let hash = 0
-    for (let i = 0; i < String(id).length; i += 1) {
-      hash = (hash * 31 + String(id).charCodeAt(i)) % 360
-    }
-    return hash
-  }
-
   function pictureHtml(person, className) {
     const photo = (person.photos || (person.profile && person.profile.photos) || [])[0]
-    const hue = hueOf(person.id)
-    const style = `background: linear-gradient(150deg, hsl(${hue} 32% 46%), hsl(${(hue + 40) % 360} 34% 32%));`
     const initial = esc(String(person.displayName || '？').trim().charAt(0))
     const image = /^https?:\/\//.test(photo || '')
       ? `<img src="${esc(photo)}" alt="" loading="lazy" />`
       : ''
-    return `<div class="${className}" style="${style}">${initial}${image}</div>`
+    return `<div class="${className}">${initial}${image}</div>`
   }
+
+  /** 縦書きの1行に収まる名前の長さ。折り返すと隣の基本情報が潰れるので、超えたら横書きにする。 */
+  const VERTICAL_NAME_MAX = 7
+
+  /** 顔写真・基本情報・縦書きの名前。さがす画面とマイページで共有する。 */
+  function personHtml(person, facts) {
+    const longName = String(person.displayName || '').length > VERTICAL_NAME_MAX
+    return `
+      <header class="person${longName ? ' long-name' : ''}">
+        ${pictureHtml(person, 'portrait')}
+        <ul class="facts">${facts
+          .filter(Boolean)
+          .map((fact) => `<li>${esc(fact)}</li>`)
+          .join('')}</ul>
+        <h3>${longName ? esc(person.displayName) : verticalText(person.displayName)}</h3>
+      </header>`
+  }
+
+  function proofsHtml(badges) {
+    const proofs = [
+      badges.identityVerified && '本人確認済み',
+      badges.singleCertified && '独身証明済み',
+    ].filter(Boolean)
+    return proofs.length ? `<ul class="proofs">${proofs.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''
+  }
+
+  /** 縦書きで数字が横倒しにならないよう、2桁までは1文字分に収め、それより長ければ立てて並べる。 */
+  function verticalText(value) {
+    return String(value == null ? '' : value)
+      .split(/([0-9]+)/)
+      .map((part, index) => {
+        if (index % 2 === 0) return esc(part)
+        return `<span class="${part.length <= 2 ? 'digits' : 'upright'}">${part}</span>`
+      })
+      .join('')
+  }
+
+  function introducedBy(introduction) {
+    if (introduction.authorRole === 'OPERATOR') return '運営からの紹介'
+    const relation = RELATIONSHIP[introduction.relationship]
+    return `${!relation || introduction.relationship === 'OTHER' ? '知人' : relation}からの紹介`
+  }
+
+  function letterHtml(introduction, { caption = introducedBy(introduction), flat = false } = {}) {
+    return `
+      <figure class="letter${flat ? ' flat' : ''}">
+        <div class="letter-body"><p>${verticalText(introduction.text)}</p></div>
+        <figcaption>${esc(caption)}</figcaption>
+      </figure>`
+  }
+
+  const TIER_MAX_EM = 16
+  const TIER_MIN_EM = 8
+
+  /**
+   * 縦書きの段数は幅と文字数で変わるので、描画のたびに測って高さを決める。
+   * 最後の段に数文字だけ残らないよう、段数が増えない範囲で一段の字数を詰める。
+   */
+  function fitLetters() {
+    root.querySelectorAll('.letter:not(.flat) .letter-body').forEach((body) => {
+      if (!body.clientWidth) return
+      const gap = parseFloat(getComputedStyle(body).columnGap) || 0
+      const em = parseFloat(getComputedStyle(body).fontSize)
+      const countTiers = (size) => {
+        body.style.columnWidth = `${size * em}px`
+        body.style.height = `${size * em}px`
+        return Math.max(1, Math.round((body.scrollHeight + gap) / (size * em + gap)))
+      }
+
+      let size = TIER_MAX_EM
+      const tiers = countTiers(size)
+      while (size > TIER_MIN_EM && countTiers(size - 1) === tiers) size -= 1
+
+      body.style.columnWidth = `${size * em}px`
+      // 端数の切り捨てで段が一つ減らないよう、1px だけ余裕を持たせる。
+      body.style.height = `${tiers * size * em + (tiers - 1) * gap + 1}px`
+      // 段が下へ積まれない環境では横にあふれて読めなくなるため、横書きに落とす。
+      if (body.scrollWidth > body.clientWidth + 2) {
+        body.removeAttribute('style')
+        body.parentElement.classList.add('flat')
+      }
+    })
+  }
+
+  new MutationObserver(fitLetters).observe(root, { childList: true })
+  window.addEventListener('resize', fitLetters)
 
   function toast(message, isError) {
     toastEl.textContent = message
@@ -180,10 +255,11 @@
   function welcomeScreen() {
     return `
       <div class="screen centered">
-        <div class="brand">
-          <h1>紹介</h1>
-          <p>知人の紹介がなければ登録できない、30歳以上のためのマッチング</p>
+        <div class="envelope${state.opened ? '' : ' opening'}">
+          <div class="envelope-letter"><p>あなたに、<br />会わせたい人<br />がいます。</p></div>
+          <div class="envelope-front"><h1>紹介</h1></div>
         </div>
+        <p class="lead">知人の紹介がなければ登録できない、30歳以上のためのマッチングです。</p>
 
         <div class="card">
           <h3>ログイン</h3>
@@ -213,6 +289,7 @@
   }
 
   function bindWelcome() {
+    state.opened = true // 手紙が出てくる動きは最初の一度だけ
     const login = async () => {
       const email = document.getElementById('loginEmail').value
       const password = document.getElementById('loginPassword').value
@@ -249,10 +326,7 @@
       <div class="screen">
         <div class="card">
           <h3>${esc(invitation.referrer.displayName)}さんからの紹介</h3>
-          <div class="letter">
-            <div class="meta">${esc(RELATIONSHIP[invitation.relationship] || 'その他')}　/　${esc(invitation.inviteeName)}さんへ</div>
-            <p>${esc(invitation.introduction.text)}</p>
-          </div>
+          ${letterHtml(invitation.introduction)}
         </div>
 
         <div class="card">
@@ -515,25 +589,23 @@
       .map((person, index, list) => {
         const isTop = index === list.length - 1
         return `
-        <article class="swipe-card" data-card="${esc(person.id)}" style="${isTop ? '' : 'transform: scale(0.96) translateY(10px);'}">
+        <article class="swipe-card${isTop ? '' : ' next'}" data-card="${esc(person.id)}">
           <span class="stamp like">いいね</span>
-          <span class="stamp pass">見送り</span>
-          ${pictureHtml(person, 'photo')}
+          <span class="stamp pass">見送る</span>
           <div class="info">
-            <div>
-              <h3>${esc(person.displayName)}</h3>
-              <div class="facts">${person.age}歳・${esc(GENDER[person.gender] || '')}・${esc(person.prefecture)}${person.occupation ? '・' + esc(person.occupation) : ''}</div>
-            </div>
-            <div class="badges">
-              <span class="badge verified">本人確認済み</span>
-              ${person.badges.singleCertified ? '<span class="badge single">独身証明済み</span>' : ''}
-              <span class="badge">${esc(INTENT[person.intent] || '')}</span>
-            </div>
-            <p class="bio">${esc(person.bio)}</p>
-            <div class="letter">
-              <div class="meta">${person.introduction.authorRole === 'OPERATOR' ? '運営' : '紹介者'}による紹介　—　${esc(RELATIONSHIP[person.introduction.relationship] || 'その他')}</div>
-              <p>${esc(person.introduction.text)}</p>
-            </div>
+            ${personHtml(person, [
+              `${person.age}歳`,
+              GENDER[person.gender],
+              person.prefecture,
+              person.occupation,
+              INTENT[person.intent],
+            ])}
+            ${letterHtml(person.introduction)}
+            <section class="own-words">
+              <h4>本人から</h4>
+              <p>${esc(person.bio)}</p>
+            </section>
+            ${proofsHtml(person.badges)}
           </div>
         </article>`
       })
@@ -544,8 +616,8 @@
       <div class="screen">
         <div class="deck" id="deck">${cards}</div>
         <div class="deck-actions">
-          <button class="circle pass" id="passBtn" aria-label="見送る">見送</button>
-          <button class="circle like" id="likeBtn" aria-label="いいね">好</button>
+          <button class="circle pass" id="passBtn" >見送る</button>
+          <button class="circle like" id="likeBtn" >いいね</button>
         </div>
       </div>`
   }
@@ -636,9 +708,8 @@
     overlay.className = 'overlay'
     overlay.innerHTML = `
       <div class="panel">
-        <h3>ご縁</h3>
-        <p class="muted">${esc(partner.displayName)}さんとマッチしました</p>
-        ${pictureHtml(partner, 'avatar')}
+        <h3>${esc(partner.displayName)}さんと<br />マッチしました</h3>
+        ${pictureHtml(partner, 'portrait')}
         <button class="block" data-open-chat>メッセージを送る</button>
         <button class="block quiet" data-close style="margin-top:8px;">さがすに戻る</button>
       </div>`
@@ -717,10 +788,7 @@
         <h2>${esc(partner.displayName)}</h2>
       </div>
       <div class="screen" style="padding-bottom:16px;">
-        <div class="letter">
-          <div class="meta">${partner.introduction.authorRole === 'OPERATOR' ? '運営' : '紹介者'}による紹介</div>
-          <p>${esc(partner.introduction.text)}</p>
-        </div>
+        <div class="card">${letterHtml(partner.introduction, { flat: true })}</div>
         <div class="thread" id="thread">${bubbles}</div>
         <div class="composer">
           <input id="messageInput" placeholder="メッセージを入力" autocomplete="off" />
@@ -857,24 +925,21 @@
     return `
       <div class="topbar"><h2>マイページ</h2></div>
       <div class="screen">
-        <div class="card" style="text-align:center;">
-          ${pictureHtml(me, 'avatar large')}
-          <h3 style="margin:10px 0 2px;">${esc(me.displayName)}</h3>
-          <div class="muted">${me.age}歳・${esc(GENDER[me.gender] || '')}・${esc(me.prefecture)}</div>
-          <div class="badges" style="justify-content:center; margin-top:10px;">
-            ${me.badges.identityVerified ? '<span class="badge verified">本人確認済み</span>' : ''}
-            ${me.badges.singleCertified ? '<span class="badge single">独身証明済み</span>' : ''}
-            <span class="badge">${esc(STATUS_TEXT[me.status])}</span>
-          </div>
+        <div class="card">
+          ${personHtml(me, [
+            `${me.age}歳`,
+            GENDER[me.gender],
+            me.prefecture,
+            me.profile.occupation,
+            STATUS_TEXT[me.status],
+          ])}
+          <div style="margin-top:14px;">${proofsHtml(me.badges)}</div>
         </div>
 
         <div class="card">
           <h3>あなたの紹介文</h3>
           <p class="muted" style="margin-top:0;">紹介してくれた方が書いた文章です。ご本人は編集できません。</p>
-          <div class="letter">
-            <div class="meta">${me.introduction.authorRole === 'OPERATOR' ? '運営' : '紹介者'}による紹介</div>
-            <p>${esc(me.introduction.text)}</p>
-          </div>
+          ${letterHtml(me.introduction)}
         </div>
 
         <div class="card">
@@ -1070,10 +1135,10 @@
             )
             .join('')}
         </ul>
-        <div class="letter">
-          <div class="meta">${esc(author)}による紹介　/　${esc(RELATIONSHIP[intro.relationship] || 'その他')}</div>
-          <p>${esc(intro.text)}</p>
-        </div>
+        ${letterHtml(intro, {
+          caption: `${author}による紹介（関係: ${RELATIONSHIP[intro.relationship] || 'その他'}）`,
+          flat: true,
+        })}
         <h4>自己紹介</h4>
         <p class="review-bio">${esc(member.profile.bio)}</p>
         ${
@@ -1217,17 +1282,17 @@
   // ---- タブと描画 ----------------------------------------------------------
 
   const TABS = [
-    { key: 'discover', label: 'さがす', glyph: '探' },
-    { key: 'matches', label: 'マッチ', glyph: '縁' },
-    { key: 'refer', label: '紹介', glyph: '紹' },
-    { key: 'me', label: 'マイページ', glyph: '己' },
+    { key: 'discover', label: 'さがす' },
+    { key: 'matches', label: 'マッチ' },
+    { key: 'refer', label: '紹介' },
+    { key: 'me', label: 'マイページ' },
   ]
 
   function tabbar() {
     return `<nav class="tabbar">${TABS.map(
       (t) => `
       <button data-tab="${t.key}" aria-current="${state.tab === t.key}">
-        <span class="glyph">${t.glyph}</span>${t.label}
+        ${t.label}
         ${t.key === 'matches' && state.incoming.length ? '<span class="tab-dot"></span>' : ''}
       </button>`,
     ).join('')}</nav>`
